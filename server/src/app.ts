@@ -22,7 +22,7 @@ app.get("/tasks", async (req, res) => {
 
     return res.status(200).json(tasks);
   } catch (error) {
-    return res.status(500).json({ message: "Internal server error:" + error });
+    return res.status(500).json({ message: "Unable to fetch tasks:" + error });
   }
 });
 
@@ -34,9 +34,30 @@ app.post("/tasks", async (req, res) => {
     await newTask.save();
     return res.status(201).json({ message: "New task created", newTask });
   } catch (error) {
-    return res.status(500).json({message:"Internal server error:"+ error})
+    return res
+      .status(500)
+      .json({ message: "Unable to create a friend:" + error });
   }
 });
+
+app.put("/tasks/:id", async (req, res) => {
+  const { id } = req.params;
+  console.log(id);
+
+  try {
+    const updatedTask = await TaskModel.findByIdAndUpdate(id, req.body, {
+      new: true,
+      runValidators: true,
+    });
+    if (!updatedTask) return res.status(400).json({ message: "No new update" });
+
+    res.status(200).json({ message: "New task updated", updatedTask });
+  } catch (error) {
+    return res.status(500).json({ message: "Unable to update task :" + error });
+  }
+});
+
+
 
 const startServer = async () => {
   try {
