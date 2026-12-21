@@ -6,6 +6,8 @@ import TaskModel from "./model/task.model.js";
 
 const app = express();
 
+app.use(express.json());
+
 const mongoURI = process.env.MONGODB_URI;
 
 if (!mongoURI) throw new Error("Database URL is missing !!!");
@@ -20,11 +22,21 @@ app.get("/tasks", async (req, res) => {
 
     return res.status(200).json(tasks);
   } catch (error) {
-    return res.status(500).json({ message: "Internal server error" });
+    return res.status(500).json({ message: "Internal server error:" + error });
   }
 });
 
-
+app.post("/tasks", async (req, res) => {
+  try {
+    const newTask = new TaskModel(req.body);
+    if (!newTask)
+      return res.status(400).json({ message: "No new task in body" });
+    await newTask.save();
+    return res.status(201).json({ message: "New task created", newTask });
+  } catch (error) {
+    return res.status(500).json({message:"Internal server error:"+ error})
+  }
+});
 
 const startServer = async () => {
   try {
