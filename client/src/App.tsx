@@ -33,6 +33,8 @@ const App = () => {
     alert(response.data.message)
   };
 
+
+
   return (
     <div className="bg-slate-300 min-h-screen flex justify-center p-4">
       <Tasks tasks={tasks} setTasks={setTasks} />

@@ -1,4 +1,3 @@
-
 import axios from "axios";
 import { useEffect, type Dispatch, type SetStateAction } from "react";
 import { GrUpdate } from "react-icons/gr";
@@ -28,6 +27,16 @@ const Tasks = ({ tasks, setTasks }: taskProps) => {
     fetchTasks();
   }, [setTasks]);
 
+  const handleDelete = async (id: string) => {
+    try {
+      await axios.delete(`http://localhost:3000/tasks/${id}`);
+
+      setTasks((prevTask) => prevTask.filter((task) => task._id !== id));
+    } catch (error) {
+      console.log(error);
+    }
+  };
+
   return (
     <div className="flex flex-col gap-4 w-[80%]">
       {tasks.map((item) => (
@@ -40,7 +49,7 @@ const Tasks = ({ tasks, setTasks }: taskProps) => {
             <GrUpdate />
           </button>
 
-          <button>
+          <button onClick={() => handleDelete(item._id)}>
             <MdDeleteForever />
           </button>
         </div>
