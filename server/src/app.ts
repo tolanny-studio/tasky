@@ -1,13 +1,19 @@
-
 import "dotenv/config";
 import express from "express";
 import mongoose from "mongoose";
+// @ts-ignore --cors
+import cors from "cors";
 
 import TaskModel from "./model/task.model.js";
 
 const app = express();
 
 app.use(express.json());
+app.use(
+  cors({
+    origin: "http://localhost:5173",
+  }),
+);
 
 // Database configuration
 const mongoURI = process.env.MONGODB_URI;
