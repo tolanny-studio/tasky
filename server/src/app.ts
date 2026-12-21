@@ -57,7 +57,20 @@ app.put("/tasks/:id", async (req, res) => {
   }
 });
 
+app.delete("/tasks/:id", async (req, res) => {
+  const { id } = req.params;
 
+  try {
+    const deletedTask = await TaskModel.findByIdAndDelete(id);
+    if (!deletedTask)
+      return res.status(400).json({ message: "No task with such id!!!" });
+    res.status(200).json({ message: "Task deleted", deletedTask });
+  } catch (error) {
+    return res
+      .status(500)
+      .json({ message: "Unable to delete task : " + error });
+  }
+});
 
 const startServer = async () => {
   try {
