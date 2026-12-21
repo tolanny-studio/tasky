@@ -1,3 +1,4 @@
+
 import "dotenv/config";
 import express from "express";
 import mongoose from "mongoose";
@@ -8,78 +9,142 @@ const app = express();
 
 app.use(express.json());
 
+// Database configuration
 const mongoURI = process.env.MONGODB_URI;
 
-if (!mongoURI) throw new Error("Database URL is missing !!!");
+if (!mongoURI) throw new Error("Database URL is missing!");
 
-const PORT = process.env.PORT;
+// Use 5000 if PORT is not defined in the environment variables
+const PORT = Number(process.env.PORT) || 5000;
 
+// GET all tasks
 app.get("/tasks", async (req, res) => {
   try {
     const tasks = await TaskModel.find({});
-    if (tasks.length === 0)
-      return res.status(404).json({ message: "No tasks in database!!!" });
 
+    // An empty array is still a successful response
     return res.status(200).json(tasks);
   } catch (error) {
-    return res.status(500).json({ message: "Unable to fetch tasks:" + error });
+    console.error("Unable to fetch tasks:", error);
+    return res.status(500).json({ message: "Unable to fetch tasks" });
   }
 });
 
+// CREATE a new task
 app.post("/tasks", async (req, res) => {
   try {
+    // Check whether the request body contains data
+    if (!req.body || Object.keys(req.body).length === 0) {
+      return res.status(400).json({ message: "Task data is required" });
+    }
+
     const newTask = new TaskModel(req.body);
-    if (!newTask)
-      return res.status(400).json({ message: "No new task in body" });
+
     await newTask.save();
-    return res.status(201).json({ message: "New task created", newTask });
+
+    return res.status(201).json({
+      message: "New task created",
+      newTask,
+    });
   } catch (error) {
-    return res
-      .status(500)
-      .json({ message: "Unable to create a friend:" + error });
+    console.error("Unable to create task:", error);
+
+    // Mongoose validation errors are caused by invalid client data
+    if (error instanceof mongoose.Error.ValidationError) {
+      return res.status(400).json({
+        message: "Invalid task data",
+        error: error.message,
+      });
+    }
+
+    return res.status(500).json({ message: "Unable to create task" });
   }
 });
 
-app.put("/tasks/:id", async (req, res) => {
+// UPDATE an existing task
+app.patch("/tasks/:id", async (req, res) => {
   const { id } = req.params;
-  console.log(id);
 
   try {
+    // Check whether the supplied ID is a valid MongoDB ObjectId
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({ message: "Invalid task ID" });
+    }
+
+    // Prevent empty update requests
+    if (!req.body || Object.keys(req.body).length === 0) {
+      return res.status(400).json({ message: "Update data is required" });
+    }
+
     const updatedTask = await TaskModel.findByIdAndUpdate(id, req.body, {
       new: true,
       runValidators: true,
     });
-    if (!updatedTask) return res.status(400).json({ message: "No new update" });
 
-    res.status(200).json({ message: "New task updated", updatedTask });
+    // No matching task was found
+    if (!updatedTask) {
+      return res.status(404).json({ message: "Task not found" });
+    }
+
+    return res.status(200).json({
+      message: "Task updated successfully",
+      updatedTask,
+    });
   } catch (error) {
-    return res.status(500).json({ message: "Unable to update task :" + error });
+    console.error("Unable to update task:", error);
+
+    if (
+      error instanceof mongoose.Error.ValidationError ||
+      error instanceof mongoose.Error.CastError
+    ) {
+      return res.status(400).json({
+        message: "Invalid task data",
+        error: error.message,
+      });
+    }
+
+    return res.status(500).json({ message: "Unable to update task" });
   }
 });
 
+// DELETE an existing task
 app.delete("/tasks/:id", async (req, res) => {
   const { id } = req.params;
 
   try {
+    // Validate the ID before querying the database
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({ message: "Invalid task ID" });
+    }
+
     const deletedTask = await TaskModel.findByIdAndDelete(id);
-    if (!deletedTask)
-      return res.status(400).json({ message: "No task with such id!!!" });
-    res.status(200).json({ message: "Task deleted", deletedTask });
+
+    if (!deletedTask) {
+      return res.status(404).json({ message: "Task not found" });
+    }
+
+    return res.status(200).json({
+      message: "Task deleted successfully",
+      deletedTask,
+    });
   } catch (error) {
-    return res
-      .status(500)
-      .json({ message: "Unable to delete task : " + error });
+    console.error("Unable to delete task:", error);
+    return res.status(500).json({ message: "Unable to delete task" });
   }
 });
 
+// Connect to MongoDB before starting the Express server
 const startServer = async () => {
   try {
     await mongoose.connect(mongoURI);
-    console.log("Connected to database!!!");
 
-    app.listen(PORT, () => console.log(`Application running on port ${PORT}`));
+    console.log("Connected to database!");
+
+    app.listen(PORT, () => {
+      console.log(`Application running on port ${PORT}`);
+    });
   } catch (error) {
-    console.log("Unable to connect to database : " + error);
+    console.error("Unable to connect to database:", error);
     process.exit(1);
   }
 };
