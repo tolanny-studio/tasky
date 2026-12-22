@@ -24,6 +24,14 @@ if (!mongoURI) throw new Error("Database URL is missing!");
 // Use 5000 if PORT is not defined in the environment variables
 const PORT = Number(process.env.PORT) || 3000;
 
+// home page
+app.get("/", (req, res) => {
+  res.status(200).json({
+    message: "Welcome to Tasky API!",
+    status: "Running",
+  });
+});
+
 // GET all tasks
 app.get("/tasks", async (req, res) => {
   try {
