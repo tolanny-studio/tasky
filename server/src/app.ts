@@ -21,7 +21,7 @@ const mongoURI = process.env.MONGODB_URI;
 if (!mongoURI) throw new Error("Database URL is missing!");
 
 // Use 5000 if PORT is not defined in the environment variables
-const PORT = Number(process.env.PORT) || 5000;
+const PORT = Number(process.env.PORT) || 3000;
 
 // GET all tasks
 app.get("/tasks", async (req, res) => {
@@ -67,12 +67,12 @@ app.post("/tasks", async (req, res) => {
   }
 });
 
-// UPDATE an existing task
-app.put("/tasks/:id", async (req, res) => {
+// UPDATE an existing task (including its completion status)
+app.patch("/tasks/:id", async (req, res) => {
   const { id } = req.params;
 
   try {
-    // Check whether the supplied ID is a valid MongoDB ObjectId
+    // Validate the supplied MongoDB ID
     if (!mongoose.isValidObjectId(id)) {
       return res.status(400).json({ message: "Invalid task ID" });
     }
@@ -82,21 +82,19 @@ app.put("/tasks/:id", async (req, res) => {
       return res.status(400).json({ message: "Update data is required" });
     }
 
+    // Update only the fields supplied in req.body
+    const updatedTask = await TaskModel.findByIdAndUpdate(id, req.body, {
+      returnDocument: "after",
+      runValidators: true,
+    });
 
-    const updatedTask = { ...req.body };
-
-    const currentTask = await TaskModel.findById(id);
-
-    // No matching task was found
-    if (!updatedTask || !currentTask) {
+    if (!updatedTask) {
       return res.status(404).json({ message: "Task not found" });
     }
 
-    currentTask.overwrite(updatedTask);
-
     return res.status(200).json({
       message: "Task updated successfully",
-      currentTask,
+      updatedTask,
     });
   } catch (error) {
     console.error("Unable to update task:", error);
