@@ -9,11 +9,12 @@ import TaskModel from "./model/task.model.js";
 const app = express();
 
 app.use(express.json());
-app.use(
-  cors({
-    origin: "http://localhost:5173",
-  }),
-);
+const allowedOrigins = [
+  "http://localhost:5173",
+  process.env.CLIENT_URL,
+].filter((origin): origin is string => Boolean(origin));
+
+app.use(cors({ origin: allowedOrigins }));
 
 // Database configuration
 const mongoURI = process.env.MONGODB_URI;
@@ -146,9 +147,9 @@ const startServer = async () => {
 
     console.log("Connected to database!");
 
-    app.listen(PORT, () => {
-      console.log(`Application running on port ${PORT}`);
-    });
+    app.listen(PORT, "0.0.0.0", () => {
+  console.log(`Application running on port ${PORT}`);
+});
   } catch (error) {
     console.error("Unable to connect to database:", error);
     process.exit(1);

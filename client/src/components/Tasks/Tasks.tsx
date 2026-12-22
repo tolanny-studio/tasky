@@ -6,7 +6,7 @@ import { MdDeleteForever } from "react-icons/md";
 
 import { type Task } from "../../interface/task.interface";
 
-const API_URL = "http://localhost:3000/tasks";
+const API_URL = import.meta.env.VITE_API_URL;
 
 interface TaskProps {
   tasks: Task[];
