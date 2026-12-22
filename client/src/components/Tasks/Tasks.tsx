@@ -8,9 +8,18 @@ import { type Task } from "../../interface/task.interface";
 interface taskProps {
   tasks: Task[];
   setTasks: Dispatch<SetStateAction<Task[]>>;
+  setIsUpdate: Dispatch<SetStateAction<boolean>>;
+  setInputTask: Dispatch<SetStateAction<string>>;
+  setTaskUpdateID: Dispatch<SetStateAction<string>>;
 }
 
-const Tasks = ({ tasks, setTasks }: taskProps) => {
+const Tasks = ({
+  tasks,
+  setTasks,
+  setIsUpdate,
+  setInputTask,
+  setTaskUpdateID,
+}: taskProps) => {
   useEffect(() => {
     const fetchTasks = async () => {
       try {
@@ -37,6 +46,12 @@ const Tasks = ({ tasks, setTasks }: taskProps) => {
     }
   };
 
+  const handleUpdate = (task: string, taskID: string) => {
+    setIsUpdate(true);
+    setInputTask(task);
+    setTaskUpdateID(taskID);
+  };
+
   return (
     <div className="flex flex-col gap-4 w-[80%]">
       {tasks.map((item) => (
@@ -45,7 +60,7 @@ const Tasks = ({ tasks, setTasks }: taskProps) => {
             {item.task}
           </span>
 
-          <button>
+          <button onClick={() => handleUpdate(item.task, item._id)}>
             <GrUpdate />
           </button>
 

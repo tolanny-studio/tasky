@@ -9,13 +9,32 @@ import { type Task } from "./interface/task.interface";
 const App = () => {
   // Tell TypeScript that this state will contain an array of Tasks
   const [tasks, setTasks] = useState<Task[]>([]);
+  const [inputTask, setInputTask] = useState<string>("");
+  const [isUpdate, setIsUpdate] = useState<boolean>(false);
+  const [taskUpdateID, setTaskUpdateID] = useState<string>("");
 
-  const handleSubmit = async (formData: FormData) => {
-    const data = Object.fromEntries(formData);
+  const handleSubmit = async () => {
+    const data = { task: inputTask.trim() };
 
     // Prevent empty task submissions
-    if (!data || !String(data).trim()) {
+    if (!data.task) {
       alert("Please enter a task");
+      return;
+    }
+
+    if (isUpdate) {
+      await axios.put(`http://localhost:3000/tasks/${taskUpdateID}`, {
+        ...data,
+      });
+
+      setTasks((prevTasks) =>
+        prevTasks.map((item) =>
+          item._id === taskUpdateID ? ({ ...item, ...data } as Task) : item,
+        ),
+      );
+
+      setInputTask("")
+
       return;
     }
 
@@ -30,15 +49,24 @@ const App = () => {
 
     // Add the actual task, not the entire response object
     setTasks((prevTasks) => [...prevTasks, response.data.newTask]);
-    alert(response.data.message)
+    setInputTask("")
+    alert(response.data.message);
   };
-
-
 
   return (
     <div className="bg-slate-300 min-h-screen flex justify-center p-4">
-      <Tasks tasks={tasks} setTasks={setTasks} />
-      <Form handleSubmit={handleSubmit} />
+      <Tasks
+        tasks={tasks}
+        setTasks={setTasks}
+        setIsUpdate={setIsUpdate}
+        setInputTask={setInputTask}
+        setTaskUpdateID={setTaskUpdateID}
+      />
+      <Form
+        handleSubmit={handleSubmit}
+        inputTask={inputTask}
+        setInputTask={setInputTask}
+      />
     </div>
   );
 };

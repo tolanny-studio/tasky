@@ -68,7 +68,7 @@ app.post("/tasks", async (req, res) => {
 });
 
 // UPDATE an existing task
-app.patch("/tasks/:id", async (req, res) => {
+app.put("/tasks/:id", async (req, res) => {
   const { id } = req.params;
 
   try {
@@ -82,19 +82,21 @@ app.patch("/tasks/:id", async (req, res) => {
       return res.status(400).json({ message: "Update data is required" });
     }
 
-    const updatedTask = await TaskModel.findByIdAndUpdate(id, req.body, {
-      new: true,
-      runValidators: true,
-    });
+
+    const updatedTask = { ...req.body };
+
+    const currentTask = await TaskModel.findById(id);
 
     // No matching task was found
-    if (!updatedTask) {
+    if (!updatedTask || !currentTask) {
       return res.status(404).json({ message: "Task not found" });
     }
 
+    currentTask.overwrite(updatedTask);
+
     return res.status(200).json({
       message: "Task updated successfully",
-      updatedTask,
+      currentTask,
     });
   } catch (error) {
     console.error("Unable to update task:", error);
